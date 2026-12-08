@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: balance
+      POSTGRES_USER: balance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-balance_dev}
+    volumes:
+      - balance-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U balance -d balance"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  api:
+    build: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${BALANCE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Balance: "Host=db;Port=5432;Database=balance;Username=balance;Password=${POSTGRES_PASSWORD:-balance_dev}"
+      Jwt__Key: ${BALANCE_JWT_KEY:-}
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Gemini__Model: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      Demo__UserEmail: ${DEMO_USER_EMAIL:-}
+      Demo__UserPassword: ${DEMO_USER_PASSWORD:-}
+      Demo__AdminEmail: ${DEMO_ADMIN_EMAIL:-}
+      Demo__AdminPassword: ${DEMO_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:5000:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:5173:80"
+volumes:
+  balance-data:
+

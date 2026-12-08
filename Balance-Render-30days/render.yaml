@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: balance
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: balance-db
+          property: connectionString
+      - key: Database__SslMode
+        value: Require
+      - key: Jwt__Key
+        generateValue: true
+
+databases:
+  - name: balance-db
+    plan: free
+    region: frankfurt
+    databaseName: balance
+    ipAllowList: []
+
